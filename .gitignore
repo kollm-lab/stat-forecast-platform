@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.env
+*.h5
+*.keras
+.venv/
+venv/
+data/state_store.db/
+CLAUDE.md
+devops_agent_poc.py

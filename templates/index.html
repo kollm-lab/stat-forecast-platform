@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多维统计预测与数值模拟可视化平台</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<header>
+  <h1>多维统计预测与数值模拟可视化平台</h1>
+  <p class="subtitle">Multi-Agent Statistical Forecasting & Simulation</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="tab-data">数据输入</button>
+  <button class="tab-btn" data-tab="tab-train">模型训练</button>
+  <button class="tab-btn" data-tab="tab-sim">数值模拟</button>
+  <button class="tab-btn" data-tab="tab-viz">结果可视化</button>
+</nav>
+
+<!-- ═══════════════ TAB 1: 数据输入 ═══════════════ -->
+<section id="tab-data" class="tab-content active">
+  <div class="card-grid">
+    <div class="card">
+      <h3>CSV 文件上传</h3>
+      <div class="drop-zone" id="dropZone">
+        <p>拖拽 CSV 文件到此处，或点击选择</p>
+        <input type="file" id="csvFileInput" accept=".csv" hidden>
+      </div>
+      <button class="btn btn-secondary" id="btnDemo">生成演示数据</button>
+    </div>
+
+    <div class="card">
+      <h3>手动数据录入</h3>
+      <textarea id="manualData" rows="5" placeholder='JSON 数组格式，例如:
+[{"x": 1.0, "y": 2.5}, {"x": 2.0, "y": 3.1}, ...]'></textarea>
+      <div class="form-row">
+        <label>目标列: <input type="text" id="targetCol" value="y" placeholder="y"></label>
+        <label>测试集比例: <input type="number" id="testSize" value="0.2" step="0.05" min="0.1" max="0.5"></label>
+      </div>
+      <button class="btn btn-primary" id="btnLoadManual">加载数据</button>
+    </div>
+  </div>
+
+  <div class="card" id="dataSummaryCard" style="display:none;">
+    <h3>数据概览</h3>
+    <div id="dataSummary"></div>
+    <div class="table-wrap"><table id="dataPreview"><thead></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ═══════════════ TAB 2: 模型训练 ═══════════════ -->
+<section id="tab-train" class="tab-content">
+  <div class="card-grid">
+    <div class="card">
+      <h3>模型选择</h3>
+      <label class="check-label"><input type="checkbox" class="model-check" value="linear_regression" checked> 线性回归</label>
+      <label class="check-label"><input type="checkbox" class="model-check" value="decision_tree" checked> 决策树</label>
+      <label class="check-label"><input type="checkbox" class="model-check" value="lstm"> LSTM 神经网络</label>
+    </div>
+
+    <div class="card" id="paramCard">
+      <h3>超参数</h3>
+      <div id="paramLinear" class="param-group">
+        <p class="hint">线性回归 — 无需手动调参</p>
+      </div>
+      <div id="paramDT" class="param-group">
+        <label>max_depth: <input type="number" id="dtDepth" value="5" min="1" max="20"></label>
+        <label>min_samples_split: <input type="number" id="dtSplit" value="2" min="2" max="20"></label>
+      </div>
+      <div id="paramLSTM" class="param-group" style="display:none;">
+        <label>lookback: <input type="number" id="lstmLookback" value="3" min="1" max="20"></label>
+        <label>units: <input type="number" id="lstmUnits" value="50" min="10" max="200"></label>
+        <label>epochs: <input type="number" id="lstmEpochs" value="100" min="10" max="500"></label>
+        <label>batch_size: <input type="number" id="lstmBatch" value="16" min="4" max="64"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <button class="btn btn-primary" id="btnTrain">开始训练</button>
+    <div class="progress-bar" id="trainProgress" style="display:none;">
+      <div class="progress-fill" id="trainProgressFill"></div>
+    </div>
+    <pre id="trainLog"></pre>
+  </div>
+</section>
+
+<!-- ═══════════════ TAB 3: 数值模拟 ═══════════════ -->
+<section id="tab-sim" class="tab-content">
+  <div class="card">
+    <h3>蒙特卡洛模拟参数</h3>
+    <div class="form-row">
+      <label>模拟次数: <input type="number" id="mcSims" value="1000" min="100" max="10000" step="100"></label>
+      <label>置信水平: <input type="number" id="mcConf" value="0.95" step="0.01" min="0.8" max="0.99"></label>
+    </div>
+    <button class="btn btn-primary" id="btnSimulate">运行模拟</button>
+    <pre id="simLog"></pre>
+    <div id="distStats"></div>
+  </div>
+</section>
+
+<!-- ═══════════════ TAB 4: 结果可视化 ═══════════════ -->
+<section id="tab-viz" class="tab-content">
+  <div class="card">
+    <h3>模型选择</h3>
+    <div id="vizModelSelector" class="form-row"></div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <h3>预测曲线</h3>
+      <div class="chart-box" id="chartPredict"></div>
+    </div>
+    <div class="card">
+      <h3>误差分析</h3>
+      <div class="chart-box" id="chartError"></div>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="card">
+      <h3>概率分布</h3>
+      <div class="chart-box" id="chartDist"></div>
+    </div>
+    <div class="card">
+      <h3>Agent 状态 & 文档摘要</h3>
+      <div id="agentStatus"></div>
+      <pre id="docSummary" style="max-height:300px;overflow:auto;"></pre>
+    </div>
+  </div>
+</section>
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>
